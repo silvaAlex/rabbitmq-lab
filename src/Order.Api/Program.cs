@@ -1,4 +1,7 @@
-using Contracts;
+using Shared.Contracts;
+using Shared.Contracts.Orders;
+using MassTransit;
+using Order.Api;
 
 EnvironmentLoader.Load();
 
