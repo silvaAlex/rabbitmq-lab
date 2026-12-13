@@ -1,18 +1,21 @@
+using DotNetEnv;
+
 namespace Shared.Contracts
 {
-    public static class IEnvironmentLoader
+    public static class EnvironmentLoader
     {
         public static void Load()
         {
             var currentDirectory = new DirectoryInfo(Directory.GetCurrentDirectory());
 
-            if(currentDirectory is not null)
+            while (currentDirectory is not null)
             {
                 var envPath = Path.Combine(currentDirectory.FullName, ".env");
 
-                if(File.Exists(envPath))
+                if (File.Exists(envPath))
                 {
                     Env.Load(envPath);
+                    return;
                 }
 
                 currentDirectory = currentDirectory.Parent;
