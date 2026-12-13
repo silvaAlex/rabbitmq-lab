@@ -1,2 +1,5 @@
 .env
 rabbitmq_data
+.vscode
+bin/
+obj/
