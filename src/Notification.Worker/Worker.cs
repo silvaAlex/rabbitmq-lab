@@ -13,6 +13,13 @@ public class Worker : BackgroundService
     {
         _logger.LogInformation("Notification.Worker started.");
 
-        return Task.CompletedTask;
+        try
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            _logger.LogInformation("Notification.Worker stopping.");
+        }
     }
 }

@@ -1,5 +1,5 @@
 using Notification.Worker;
-using Contracts;
+using Shared.Contracts;
 
 EnvironmentLoader.Load();
 
