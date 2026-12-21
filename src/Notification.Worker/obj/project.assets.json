@@ -1959,11 +1959,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "/home/alex/Documentos/dev/kick-off/rabbitmq-lab/src/Notification.Worker/Notification.Worker.csproj",
+      "projectUniqueName": "/home/alex/Documentos/dev/rabbitmq-lab/src/Notification.Worker/Notification.Worker.csproj",
       "projectName": "Notification.Worker",
-      "projectPath": "/home/alex/Documentos/dev/kick-off/rabbitmq-lab/src/Notification.Worker/Notification.Worker.csproj",
+      "projectPath": "/home/alex/Documentos/dev/rabbitmq-lab/src/Notification.Worker/Notification.Worker.csproj",
       "packagesPath": "/home/alex/.nuget/packages/",
-      "outputPath": "/home/alex/Documentos/dev/kick-off/rabbitmq-lab/src/Notification.Worker/obj/",
+      "outputPath": "/home/alex/Documentos/dev/rabbitmq-lab/src/Notification.Worker/obj/",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "/home/alex/.nuget/NuGet/NuGet.Config"
@@ -1978,11 +1978,11 @@
         "net8.0": {
           "targetAlias": "net8.0",
           "projectReferences": {
-            "/home/alex/Documentos/dev/kick-off/rabbitmq-lab/src/Shared/Contracts/Contracts.csproj": {
-              "projectPath": "/home/alex/Documentos/dev/kick-off/rabbitmq-lab/src/Shared/Contracts/Contracts.csproj"
+            "/home/alex/Documentos/dev/rabbitmq-lab/src/Shared/Contracts/Contracts.csproj": {
+              "projectPath": "/home/alex/Documentos/dev/rabbitmq-lab/src/Shared/Contracts/Contracts.csproj"
             },
-            "/home/alex/Documentos/dev/kick-off/rabbitmq-lab/src/Shared/Messaging/Messaging.csproj": {
-              "projectPath": "/home/alex/Documentos/dev/kick-off/rabbitmq-lab/src/Shared/Messaging/Messaging.csproj"
+            "/home/alex/Documentos/dev/rabbitmq-lab/src/Shared/Messaging/Messaging.csproj": {
+              "projectPath": "/home/alex/Documentos/dev/rabbitmq-lab/src/Shared/Messaging/Messaging.csproj"
             }
           }
         }
@@ -1991,6 +1991,11 @@
         "warnAsError": [
           "NU1605"
         ]
+      },
+      "restoreAuditProperties": {
+        "enableAudit": "true",
+        "auditLevel": "low",
+        "auditMode": "direct"
       }
     },
     "frameworks": {
@@ -2022,7 +2027,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "/usr/lib/dotnet/sdk/8.0.134/PortableRuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "/tmp/opencode/dotnet/sdk/8.0.428/PortableRuntimeIdentifierGraph.json"
       }
     }
   }

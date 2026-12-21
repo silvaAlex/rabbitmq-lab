@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "uhgMU7pzU2Ysm0JYXbKs2LEk4nhUejqzJZkQ6cqfXishy9quxINZztPAUDqE9/Qfm2Rfi3beOKWbg16deB6w5A==",
+  "dgSpecHash": "7RmY/HPkZX8=",
   "success": true,
-  "projectFilePath": "/home/alex/Documentos/dev/kick-off/rabbitmq-lab/src/Notification.Worker/Notification.Worker.csproj",
+  "projectFilePath": "/home/alex/Documentos/dev/rabbitmq-lab/src/Notification.Worker/Notification.Worker.csproj",
   "expectedPackageFiles": [
     "/home/alex/.nuget/packages/dotnetenv/3.2.0/dotnetenv.3.2.0.nupkg.sha512",
     "/home/alex/.nuget/packages/masstransit/8.5.11/masstransit.8.5.11.nupkg.sha512",
