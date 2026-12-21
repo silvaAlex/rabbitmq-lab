@@ -1,5 +1,5 @@
 .env
-rabbitmq_data
+*_data
 .vscode
 bin/
 obj/
