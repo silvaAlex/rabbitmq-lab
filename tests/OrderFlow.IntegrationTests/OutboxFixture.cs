@@ -47,6 +47,7 @@ public sealed class OutboxFixture : IAsyncLifetime
             new DbConnectionFactory(_postgres.GetConnectionString()));
         services.AddSingleton<OutboxStore>();
         services.AddSingleton<IdempotencyStore>();
+        services.AddSingleton<IdempotentOutboxAppender>();
         services.AddSingleton<OrderStore>();
         services.AddSingleton<OrderResultProcessor>();
         services.AddSingleton(new OutboxPublisherOptions

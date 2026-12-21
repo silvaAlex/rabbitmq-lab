@@ -6,33 +6,22 @@ namespace Payment.Worker.Consumers;
 
 public sealed class OrderPlacedConsumer(
     ILogger<OrderPlacedConsumer> logger,
-    IDbConnectionFactory connectionFactory,
-    IdempotencyStore idempotency,
-    OutboxStore outbox) : IConsumer<OrderPlacedEvent>
+    IdempotentOutboxAppender appender) : IConsumer<OrderPlacedEvent>
 {
     public async Task Consume(ConsumeContext<OrderPlacedEvent> context)
     {
         var message = context.Message;
-        var ct = context.CancellationToken;
         var messageKey = context.MessageId?.ToString("N") ?? message.OrderId.ToString();
 
-        await using var connection = connectionFactory.Create();
-        await connection.OpenAsync(ct);
-        await using var transaction = await connection.BeginTransactionAsync(ct);
-
-        if (!await idempotency.TryMarkAsync("payment", messageKey, connection, transaction, ct))
-        {
-            logger.LogInformation("Duplicate OrderPlacedEvent ignored: {OrderId}", message.OrderId);
-            return;
-        }
-
-        await outbox.AppendAsync(
-            connection,
-            transaction,
+        var stored = await appender.AppendOnceAsync(
+            "payment",
+            messageKey,
             new PaymentApproved(message.OrderId, Guid.NewGuid(), DateTimeOffset.UtcNow),
-            ct);
-        await transaction.CommitAsync(ct);
+            context.CancellationToken);
 
-        logger.LogInformation("PaymentApproved stored in outbox: {OrderId}", message.OrderId);
+        if (stored)
+            logger.LogInformation("PaymentApproved stored in outbox: {OrderId}", message.OrderId);
+        else
+            logger.LogInformation("Duplicate OrderPlacedEvent ignored: {OrderId}", message.OrderId);
     }
 }

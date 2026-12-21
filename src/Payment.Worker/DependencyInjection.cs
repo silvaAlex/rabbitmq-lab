@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddSingleton<IDbConnectionFactory>(new DbConnectionFactory(postgresOptions.ConnectionString));
         services.AddSingleton<OutboxStore>();
         services.AddSingleton<IdempotencyStore>();
+        services.AddSingleton<IdempotentOutboxAppender>();
 
         services.AddMassTransit(x =>
         {

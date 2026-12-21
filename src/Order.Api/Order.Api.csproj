@@ -7,14 +7,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MassTransit.RabbitMQ" Version="8.5.11" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.34" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+    <PackageReference Include="Npgsql" Version="8.0.5" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Shared\Contracts\Contracts.csproj" />
-    <ProjectReference Include="..\Shared\Messaging\Messaging.csproj" />
+    <ProjectReference Include="..\Shared\Observability\Observability.csproj" />
+    <ProjectReference Include="..\Shared\Persistence\Persistence.csproj" />
   </ItemGroup>
 
 </Project>

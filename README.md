@@ -6,90 +6,75 @@
 
 ## Objetivo
 
-Construir um fluxo de pedidos assíncrono que demonstre:
+Demonstrar um fluxo de pedidos assíncrono com:
 
-- comunicação desacoplada por eventos;
-- exchanges, filas, bindings e competing consumers;
+- desacoplamento por eventos e competing consumers;
 - ACK, retry, DLQ e reprocessamento;
 - idempotência por chave de negócio;
-- publicação confiável com Transactional Outbox;
-- observabilidade e execução local via Docker Compose.
+- publicação confiável com **Transactional Outbox** em PostgreSQL;
+- observabilidade com OpenTelemetry e execução local via Docker Compose.
 
-## Arquitetura assumida
+## Arquitetura
 
-O domínio é um e-commerce simplificado. A API registra o pedido; os workers executam pagamento, reserva de estoque, atualização do pedido e notificação. O RabbitMQ é o transporte dos eventos.
+A API grava o pedido **e** o evento `OrderPlaced` na mesma transação PostgreSQL. Ela não fala com o RabbitMQ; quem publica é o `Outbox.Publisher`. Os workers consomem eventos, gravam resultados também via outbox e o `Order.Worker` consolida o estado do pedido na mesma transação da chave idempotente.
 
 ```mermaid
 flowchart LR
-    Client[Cliente] --> API[Order API]
-    API --> DB[(PostgreSQL)]
-    API -->|OrderCreated| EX((orders topic exchange))
-    EX --> PQ[Payment queue]
-    EX --> IQ[Inventory queue]
-    EX --> NQ[Notification queue]
-    PQ --> PW[Payment Worker]
-    IQ --> IW[Inventory Worker]
-    NQ --> NW[Notification Worker]
-    PW -->|PaymentApproved / PaymentFailed| OEX((order-events exchange))
-    IW -->|InventoryReserved / InventoryRejected| OEX
-    OEX --> OWQ[Order Update queue]
-    OWQ --> OW[Order Worker]
+    Client[Cliente] --> API[Order.Api]
+    API --> DB[(PostgreSQL<br/>orders + outbox_messages)]
+    DB --> PUB[Outbox.Publisher]
+    PUB -->|OrderPlaced| RMQ((RabbitMQ))
+    RMQ --> PW[Payment.Worker]
+    RMQ --> IW[Inventory.Worker]
+    RMQ --> NW[Notification.Worker]
+    PW -->|PaymentApproved / PaymentFailed| DB
+    IW -->|InventoryReserved / InventoryRejected| DB
+    DB --> PUB
+    PUB -->|resultados| RMQ
+    RMQ --> OW[Order.Worker]
     OW --> DB
 ```
 
+### Camadas (Clean Architecture)
+
+- `Order.Api/Endpoints`: HTTP e DTOs.
+- `Order.Api/Application/Orders`: caso de uso, comandos e contrato `IOrderRepository`.
+- `Order.Api/Infrastructure/Orders`: persistência transacional (pedido + outbox).
+- `Shared/Persistence`: stores reutilizáveis (outbox, idempotência, pedidos) e `IdempotentOutboxAppender`.
+- `Workers`: consumers finos que delegam para services (`IdempotentOutboxAppender`, `OrderResultProcessor`).
+- `Shared/Messaging` e `Shared/Observability`: configuração cross-cutting de RabbitMQ e telemetria.
+
 ## Fluxo de negócio
 
-1. Cliente envia `POST /orders`.
-2. `Order.Api` cria o pedido com status `Pending`.
-3. A API publica `OrderCreated`.
-4. `Payment.Worker` processa pagamento e publica `PaymentApproved` ou `PaymentFailed`.
-5. `Inventory.Worker` publica `InventoryReserved` ou `InventoryRejected`.
-6. `Order.Worker` consolida os resultados e atualiza o pedido.
-7. `Notification.Worker` reage aos eventos que precisam de comunicação ao cliente.
+1. `POST /orders` cria o pedido com status `Pending` e grava `OrderPlaced` no outbox.
+2. O publisher confirma a publicação no broker e marca a linha como processada.
+3. Payment e Inventory gravam seus resultados no outbox de forma idempotente.
+4. O publisher publica os resultados; `Order.Worker` atualiza `orders` na mesma transação da chave idempotente.
+5. `Notification.Worker` reage a `OrderPlaced` e demonstra retry/DLQ.
 
-## Topologia RabbitMQ
+### Eventos
 
-```mermaid
-flowchart TB
-    OE((orders<br/>topic exchange))
-    PE((payment.events<br/>topic exchange))
-    QP[orders.payment]
-    QI[orders.inventory]
-    QN[orders.notification]
-    QO[orders.update]
-    QE[orders_error]
+`OrderPlaced`: `orderId`, `occurredAt`.
 
-    OE -->|order.created| QP
-    OE -->|order.created| QI
-    OE -->|order.*| QN
-    PE -->|payment.* / inventory.*| QO
-    QP -. falha não tratada .-> QE
-    QI -. falha não tratada .-> QE
-    QO -. falha não tratada .-> QE
-```
-
-### `OrderCreated`
-
-```json
-{
-  "orderId": "UUID",
-  "customerId": "UUID",
-  "items": [
-    { "productId": "UUID", "quantity": 2, "unitPrice": 49.90 }
-  ],
-  "total": 99.80,
-  "occurredAt": "2026-12-10T12:00:00Z"
-}
-```
-
-### Eventos de resultado
+Eventos de resultado:
 
 - `PaymentApproved`: `orderId`, `paymentId`, `occurredAt`.
 - `PaymentFailed`: `orderId`, `reason`, `occurredAt`.
 - `InventoryReserved`: `orderId`, `reservationId`, `occurredAt`.
 - `InventoryRejected`: `orderId`, `reason`, `occurredAt`.
 
-Inclua `orderId` em todos os eventos para correlação e idempotência de negócio. O envelope do MassTransit possui identificadores próprios; não confunda `MessageId` de transporte com a chave de negócio `orderId`.
+O `orderId` é a chave de correlação de negócio. O `id` da linha do outbox é reutilizado como `MessageId` do MassTransit, para que um reenvio após falha seja reconhecido como duplicata pelos consumers.
+
+## Filas
+
+| Fila | Consumer |
+| --- | --- |
+| `orders.payment` | `Payment.Worker` |
+| `orders.inventory` | `Inventory.Worker` |
+| `orders.update` | `Order.Worker` |
+| `notifications` | `Notification.Worker` |
+
+Exchanges e bindings são gerenciados pelo MassTransit. O publisher habilita **Publisher Confirmation**: `Publish()` só retorna após o broker confirmar a mensagem.
 
 ## Estado do pedido
 
@@ -98,16 +83,132 @@ stateDiagram-v2
     [*] --> Pending
     Pending --> PaymentApproved
     Pending --> PaymentFailed
-    PaymentApproved --> InventoryReserved
-    PaymentApproved --> InventoryRejected
+    Pending --> InventoryReserved
+    Pending --> InventoryRejected
+    PaymentApproved --> Completed
     InventoryReserved --> Completed
-    PaymentFailed --> Cancelled
+    PaymentApproved --> CompensationPending
     InventoryRejected --> CompensationPending
+    PaymentFailed --> CompensationPending
     CompensationPending --> Cancelled
+    PaymentFailed --> Cancelled
 ```
+
+Resultados fora de ordem são tratados: `Order.Worker` usa `payment_status` e `inventory_status` para decidir o status final.
+
+## Outbox: como funciona
+
+`outbox_messages` guarda `id`, `event_type`, `payload`, `occurred_at`, `processed_at`, `attempts`, `last_error`, `lease_owner`, `lease_until` e `quarantined_at`.
+
+1. A API (ou worker) abre transação, grava a mudança de negócio e faz `INSERT` no outbox. Só depois faz `COMMIT`.
+2. O publisher executa `ReleaseExpiredLeasesAsync` e `ClaimAsync`. O `Claim` usa `FOR UPDATE SKIP LOCKED`, permitindo vários publishers sem pegar a mesma linha.
+3. Após `Publish()` confirmado, `MarkPublishedAsync` preenche `processed_at`.
+4. Se falhar, `MarkFailedAsync` incrementa `attempts` e libera a lease. Ao atingir `MaxAttempts`, a linha vai para quarentena (`quarantined_at`) e `last_error` registra o motivo.
+
+Opções em `OutboxPublisherOptions` (configuração `Outbox:*`): `BatchSize` (50), `PollIntervalMs` (200), `LeaseDurationSeconds` (30) e `MaxAttempts` (5).
+
+### Trade-offs
+
+- **Duplicatas são possíveis**: se o processo morre entre a confirmação do broker e o `processed_at`, a linha é reenviada. Por isso `processed_messages` e o `MessageId` estável são obrigatórios nos consumers.
+- **At-least-once, não exactly-once**: idempotência é responsabilidade do consumidor, não do transporte.
+- **Lease em vez de skip locked puro**: evita que uma linha travada por um publisher morto fique presa para sempre; o custo é um atraso de até `LeaseDuration` na recuperação.
+- **Quarentena interrompe o reenvio automático**: evita loop infinito com evento inválido, mas exige intervenção para investigar/reprocessar.
+- **Publisher é um ponto de atraso**: a API não depende dele para aceitar pedidos, mas o evento só sai quando ele estiver rodando.
+
+### Recuperação
+
+```sql
+-- Pendências (não publicadas, não quarentenadas)
+SELECT id, event_type, attempts, last_error
+FROM outbox_messages
+WHERE processed_at IS NULL AND quarantined_at IS NULL
+ORDER BY created_at;
+
+-- Quarentena
+SELECT id, event_type, attempts, last_error, quarantined_at
+FROM outbox_messages
+WHERE quarantined_at IS NOT NULL;
+```
+
+Para reprocessar uma linha quarentenada depois de corrigir a causa:
+
+```sql
+UPDATE outbox_messages
+SET quarantined_at = NULL,
+    lease_owner = NULL,
+    lease_until = NULL,
+    attempts = 0,
+    last_error = NULL
+WHERE id = '...';
+```
+
+Para reprocessar uma linha já marcada como publicada (ex.: consumidores perderam o efeito), **não** apague a chave de idempotência do consumidor; isso causaria duplicação de efeito. Prefira um novo evento de correção com novo `id`.
+
+Não há toggles de falha dentro dos workers. Cenários de falha são cobertos por testes de integração com Testcontainers.
+
+## OpenTelemetry
+
+`Shared.Observability.AddAppTelemetry` é chamado no startup de todos os executáveis. Configura:
+
+- resource com `service.name` e `deployment.environment`;
+- traces de ASP.NET Core, HttpClient, MassTransit e Npgsql;
+- métricas de ASP.NET Core, HttpClient, runtime e MassTransit;
+- logs via provider OpenTelemetry quando `OTEL_EXPORTER_OTLP_ENDPOINT` está definido;
+- exportação OTLP para traces e métricas quando o endpoint está definido.
+
+```bash
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
+```
+
+Sem o endpoint, a telemetria é configurada localmente e não é exportada.
 
 ## Como executar
 
 ```bash
+cp .env.local .env
+# preencha RABBITMQ_USER/PASSWORD e POSTGRES_DB/USER/PASSWORD em .env
+
 docker compose -f infra/docker-compose.yml up -d
 ```
+
+Inicie os serviços (cada um carrega `.env` via `EnvironmentLoader`):
+
+```bash
+/usr/bin/dotnet run --project src/Order.Api
+/usr/bin/dotnet run --project src/Outbox.Publisher
+/usr/bin/dotnet run --project src/Payment.Worker
+/usr/bin/dotnet run --project src/Inventory.Worker
+/usr/bin/dotnet run --project src/Order.Worker
+/usr/bin/dotnet run --project src/Notification.Worker
+```
+
+### API
+
+```bash
+curl -X POST http://localhost:5000/orders \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: 11111111-1111-1111-1111-111111111111' \
+  -d '{
+    "customerId": "22222222-2222-2222-2222-222222222222",
+    "items": [{ "productId": "33333333-3333-3333-3333-333333333333", "quantity": 2, "unitPrice": 49.90 }]
+  }'
+
+curl http://localhost:5000/orders/11111111-1111-1111-1111-111111111111
+```
+
+`Idempotency-Key` é o `orderId`; reenviar a mesma chave retorna `409 Conflict`.
+
+## Testes
+
+```bash
+/usr/bin/dotnet test RabbitMqLab.sln --nologo -v minimal
+```
+
+Inclui testes de integração (PostgreSQL + RabbitMQ via Testcontainers) para:
+
+- atomicidade pedido + evento e rollback;
+- concorrência entre publishers;
+- drenagem e marcação como publicado;
+- duplicata sem duplicar efeito;
+- quarentena de evento inválido;
+- resultados fora de ordem.
