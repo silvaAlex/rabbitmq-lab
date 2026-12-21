@@ -1,15 +1,25 @@
 using MassTransit;
 using Shared.Contracts.Orders;
+using Shared.Persistence;
 
 namespace Order.Worker.Consumers;
 
-public sealed class InventoryRejectedConsumer(ILogger<InventoryRejectedConsumer> logger, IOrderStateStore store)
-    : IConsumer<InventoryRejected>
+public sealed class InventoryRejectedConsumer(
+    ILogger<InventoryRejectedConsumer> logger,
+    OrderResultProcessor processor) : IConsumer<InventoryRejected>
 {
-    public Task Consume(ConsumeContext<InventoryRejected> context)
+    public async Task Consume(ConsumeContext<InventoryRejected> context)
     {
-        var state = store.ApplyInventoryRejected(context.Message.OrderId, context.Message.Reason);
-        logger.LogInformation("Order {OrderId} updated after InventoryRejected. Status={Status} Reason={Reason}", state.OrderId, state.Status, state.Reason);
-        return Task.CompletedTask;
+        var status = await processor.ApplyAsync(
+            OrderResultEvent.InventoryRejected,
+            context.Message.OrderId,
+            context.MessageId ?? Guid.NewGuid(),
+            context.Message.Reason,
+            context.CancellationToken);
+
+        logger.LogInformation(
+            "Order {OrderId} after InventoryRejected: {Status}",
+            context.Message.OrderId,
+            status ?? "duplicate ignored");
     }
 }

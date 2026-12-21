@@ -1,5 +1,6 @@
 using MassTransit;
 using Shared.Messaging;
+using Shared.Persistence;
 
 namespace Order.Worker;
 
@@ -7,7 +8,12 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddOrderWorker(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddSingleton<IOrderStateStore, InMemoryOrderStateStore>();
+        var postgresOptions = PostgresOptions.FromConfiguration(configuration);
+        services.AddSingleton(postgresOptions);
+        services.AddSingleton<IDbConnectionFactory>(new DbConnectionFactory(postgresOptions.ConnectionString));
+        services.AddSingleton<IdempotencyStore>();
+        services.AddSingleton<OrderStore>();
+        services.AddSingleton<OrderResultProcessor>();
 
         services.AddMassTransit(x =>
         {
@@ -18,12 +24,7 @@ public static class DependencyInjection
 
             x.UsingRabbitMq((context, cfg) =>
             {
-                var rabbitMqConfig = RabbitMqConfiguration.FromConfiguration(configuration);
-                cfg.Host(rabbitMqConfig.Host, rabbitMqConfig.VHost, h =>
-                {
-                    h.Username(rabbitMqConfig.Username);
-                    h.Password(rabbitMqConfig.Password);
-                });
+                cfg.ConfigureHost(configuration);
 
                 cfg.ReceiveEndpoint("orders.update", endpoint =>
                 {

@@ -1,15 +1,25 @@
 using MassTransit;
 using Shared.Contracts.Orders;
+using Shared.Persistence;
 
 namespace Order.Worker.Consumers;
 
-public sealed class PaymentFailedConsumer(ILogger<PaymentFailedConsumer> logger, IOrderStateStore store)
-    : IConsumer<PaymentFailed>
+public sealed class PaymentFailedConsumer(
+    ILogger<PaymentFailedConsumer> logger,
+    OrderResultProcessor processor) : IConsumer<PaymentFailed>
 {
-    public Task Consume(ConsumeContext<PaymentFailed> context)
+    public async Task Consume(ConsumeContext<PaymentFailed> context)
     {
-        var state = store.ApplyPaymentFailed(context.Message.OrderId, context.Message.Reason);
-        logger.LogInformation("Order {OrderId} updated after PaymentFailed. Status={Status} Reason={Reason}", state.OrderId, state.Status, state.Reason);
-        return Task.CompletedTask;
+        var status = await processor.ApplyAsync(
+            OrderResultEvent.PaymentFailed,
+            context.Message.OrderId,
+            context.MessageId ?? Guid.NewGuid(),
+            context.Message.Reason,
+            context.CancellationToken);
+
+        logger.LogInformation(
+            "Order {OrderId} after PaymentFailed: {Status}",
+            context.Message.OrderId,
+            status ?? "duplicate ignored");
     }
 }

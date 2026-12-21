@@ -1,15 +1,25 @@
 using MassTransit;
 using Shared.Contracts.Orders;
+using Shared.Persistence;
 
 namespace Order.Worker.Consumers;
 
-public sealed class InventoryReservedConsumer(ILogger<InventoryReservedConsumer> logger, IOrderStateStore store)
-    : IConsumer<InventoryReserved>
+public sealed class InventoryReservedConsumer(
+    ILogger<InventoryReservedConsumer> logger,
+    OrderResultProcessor processor) : IConsumer<InventoryReserved>
 {
-    public Task Consume(ConsumeContext<InventoryReserved> context)
+    public async Task Consume(ConsumeContext<InventoryReserved> context)
     {
-        var state = store.ApplyInventoryReserved(context.Message.OrderId, context.Message.ReservationId);
-        logger.LogInformation("Order {OrderId} updated after InventoryReserved. Status={Status}", state.OrderId, state.Status);
-        return Task.CompletedTask;
+        var status = await processor.ApplyAsync(
+            OrderResultEvent.InventoryReserved,
+            context.Message.OrderId,
+            context.MessageId ?? context.Message.ReservationId,
+            null,
+            context.CancellationToken);
+
+        logger.LogInformation(
+            "Order {OrderId} after InventoryReserved: {Status}",
+            context.Message.OrderId,
+            status ?? "duplicate ignored");
     }
 }
