@@ -14,5 +14,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Shared\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\Shared\Messaging\Messaging.csproj" />
+    <ProjectReference Include="..\Shared\Persistence\Persistence.csproj" />
   </ItemGroup>
 </Project>
