@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "/home/alex/Documentos/dev/kick-off/rabbitmq-lab/src/Shared/Contracts/Contracts.csproj": {}
+    "/home/alex/Documentos/dev/rabbitmq-lab/src/Shared/Contracts/Contracts.csproj": {}
   },
   "projects": {
-    "/home/alex/Documentos/dev/kick-off/rabbitmq-lab/src/Shared/Contracts/Contracts.csproj": {
+    "/home/alex/Documentos/dev/rabbitmq-lab/src/Shared/Contracts/Contracts.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/home/alex/Documentos/dev/kick-off/rabbitmq-lab/src/Shared/Contracts/Contracts.csproj",
+        "projectUniqueName": "/home/alex/Documentos/dev/rabbitmq-lab/src/Shared/Contracts/Contracts.csproj",
         "projectName": "Contracts",
-        "projectPath": "/home/alex/Documentos/dev/kick-off/rabbitmq-lab/src/Shared/Contracts/Contracts.csproj",
+        "projectPath": "/home/alex/Documentos/dev/rabbitmq-lab/src/Shared/Contracts/Contracts.csproj",
         "packagesPath": "/home/alex/.nuget/packages/",
-        "outputPath": "/home/alex/Documentos/dev/kick-off/rabbitmq-lab/src/Shared/Contracts/obj/",
+        "outputPath": "/home/alex/Documentos/dev/rabbitmq-lab/src/Shared/Contracts/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "/home/alex/.nuget/NuGet/NuGet.Config"
@@ -32,6 +32,11 @@
           "warnAsError": [
             "NU1605"
           ]
+        },
+        "restoreAuditProperties": {
+          "enableAudit": "true",
+          "auditLevel": "low",
+          "auditMode": "direct"
         }
       },
       "frameworks": {
@@ -59,7 +64,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "/usr/lib/dotnet/sdk/8.0.134/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "/tmp/opencode/dotnet/sdk/8.0.428/PortableRuntimeIdentifierGraph.json"
         }
       }
     }

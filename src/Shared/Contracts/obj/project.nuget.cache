@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "OjcrFOMYAxnVSiPXMpch6vh1jOutZXauGUZtW+kL8iW9YfEUN0EejDt6cRUmTmhr3hRZjXRtXryro6PVQzQ4nQ==",
+  "dgSpecHash": "GOnQk84adFo=",
   "success": true,
-  "projectFilePath": "/home/alex/Documentos/dev/kick-off/rabbitmq-lab/src/Shared/Contracts/Contracts.csproj",
+  "projectFilePath": "/home/alex/Documentos/dev/rabbitmq-lab/src/Shared/Contracts/Contracts.csproj",
   "expectedPackageFiles": [
     "/home/alex/.nuget/packages/dotnetenv/3.2.0/dotnetenv.3.2.0.nupkg.sha512",
     "/home/alex/.nuget/packages/microsoft.extensions.configuration/1.1.2/microsoft.extensions.configuration.1.1.2.nupkg.sha512",
