@@ -5,6 +5,8 @@ namespace Shared.Messaging;
 
 public static class DependencyInjection
 {
+    public const int DefaultPrefetchCount = 5;
+
     public static IBusRegistrationConfigurator AddRabbitMq(
         this IBusRegistrationConfigurator configurator,
         IConfiguration configuration)
@@ -16,6 +18,18 @@ public static class DependencyInjection
         });
 
         return configurator;
+    }
+
+    public static void ConfigureLabEndpoint(
+        this IRabbitMqBusFactoryConfigurator cfg,
+        string queueName,
+        Action<IReceiveEndpointConfigurator> configure)
+    {
+        cfg.ReceiveEndpoint(queueName, endpoint =>
+        {
+            endpoint.PrefetchCount = DefaultPrefetchCount;
+            configure(endpoint);
+        });
     }
 
     public static void ConfigureHost(

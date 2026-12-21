@@ -23,10 +23,8 @@ public static class DependencyInjection
             {
                 cfg.ConfigureHost(configuration);
 
-                cfg.ReceiveEndpoint("orders.payment", endpoint =>
-                {
-                    endpoint.ConfigureConsumer<Consumers.OrderPlacedConsumer>(context);
-                });
+                cfg.ConfigureLabEndpoint("orders.payment", endpoint =>
+                    endpoint.ConfigureConsumer<Consumers.OrderPlacedConsumer>(context));
             });
         });
 

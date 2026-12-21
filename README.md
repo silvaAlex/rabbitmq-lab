@@ -76,6 +76,14 @@ O `orderId` é a chave de correlação de negócio. O `id` da linha do outbox é
 
 Exchanges e bindings são gerenciados pelo MassTransit. O publisher habilita **Publisher Confirmation**: `Publish()` só retorna após o broker confirmar a mensagem.
 
+Consumers usam ack manual (`autoAck=false`, exposto como `ack_required=true` no broker): o MassTransit só confirma depois que `Consume()` termina. O prefetch é 5 em todos os endpoints, centralizado em `Shared.Messaging.DependencyInjection.DefaultPrefetchCount`.
+
+### Versões de mensageria
+
+- `MassTransit.RabbitMQ`: 8.5.11 (referência direta);
+- `RabbitMQ.Client`: 7.2.2 (transitiva, usada pelo `MassTransit.RabbitMQ`);
+- `RABBITMQ_USER` é a única variável de usuário do broker, compartilhada entre Compose e aplicação.
+
 ## Estado do pedido
 
 ```mermaid
@@ -211,7 +219,8 @@ Inclui testes de integração (PostgreSQL + RabbitMQ via Testcontainers) para:
 - drenagem e marcação como publicado;
 - duplicata sem duplicar efeito;
 - quarentena de evento inválido;
-- resultados fora de ordem.
+- resultados fora de ordem;
+- kill do consumer depois de receber e antes do ack, com `Redelivered=true` e efeito final único.
 
 ### Verificação manual ponta a ponta
 

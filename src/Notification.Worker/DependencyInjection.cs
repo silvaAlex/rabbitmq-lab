@@ -19,7 +19,7 @@ public static class DependencyInjection
             {
                 cfg.ConfigureHost(configuration);
 
-                cfg.ReceiveEndpoint("notifications", endpoint =>
+                cfg.ConfigureLabEndpoint("notifications", endpoint =>
                 {
                     endpoint.UseMessageRetry(r =>
                     {

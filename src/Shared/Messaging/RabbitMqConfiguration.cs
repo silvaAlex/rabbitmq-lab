@@ -15,7 +15,7 @@ public class RabbitMqConfiguration
         {
             Host = GetRequiredConfiguration(configuration, "RABBITMQ_HOST"),
             VHost = GetRequiredConfiguration(configuration, "RABBITMQ_VHOST"),
-            Username = GetRequiredConfiguration(configuration, "RABBITMQ_USERNAME"),
+            Username = GetRequiredConfiguration(configuration, "RABBITMQ_USER"),
             Password = GetRequiredConfiguration(configuration, "RABBITMQ_PASSWORD")
         };
     }

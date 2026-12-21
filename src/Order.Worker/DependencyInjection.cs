@@ -26,7 +26,7 @@ public static class DependencyInjection
             {
                 cfg.ConfigureHost(configuration);
 
-                cfg.ReceiveEndpoint("orders.update", endpoint =>
+                cfg.ConfigureLabEndpoint("orders.update", endpoint =>
                 {
                     endpoint.ConfigureConsumer<Consumers.PaymentApprovedConsumer>(context);
                     endpoint.ConfigureConsumer<Consumers.PaymentFailedConsumer>(context);

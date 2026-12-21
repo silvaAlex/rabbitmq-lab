@@ -172,13 +172,6 @@ set -a
 source .env
 set +a
 
-# O compose usa RABBITMQ_USER; o código usa RABBITMQ_USERNAME.
-ensure_env_var RABBITMQ_USERNAME "$RABBITMQ_USER"
-set -a
-# shellcheck disable=SC1091
-source .env
-set +a
-
 log "Subindo PostgreSQL e RabbitMQ"
 compose up -d
 wait_until "PostgreSQL pronto" 60 pg_ready

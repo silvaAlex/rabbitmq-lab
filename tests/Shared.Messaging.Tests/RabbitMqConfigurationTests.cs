@@ -13,7 +13,7 @@ public sealed class RabbitMqConfigurationTests
             {
                 ["RABBITMQ_HOST"] = "rabbitmq",
                 ["RABBITMQ_VHOST"] = "/",
-                ["RABBITMQ_USERNAME"] = "guest",
+                ["RABBITMQ_USER"] = "guest",
                 ["RABBITMQ_PASSWORD"] = "guest"
             })
             .Build();
@@ -29,7 +29,7 @@ public sealed class RabbitMqConfigurationTests
     [Theory]
     [InlineData("RABBITMQ_HOST")]
     [InlineData("RABBITMQ_VHOST")]
-    [InlineData("RABBITMQ_USERNAME")]
+    [InlineData("RABBITMQ_USER")]
     [InlineData("RABBITMQ_PASSWORD")]
     public void FromConfiguration_ThrowsWhenRequiredSettingIsMissing(string missingKey)
     {
@@ -37,7 +37,7 @@ public sealed class RabbitMqConfigurationTests
         {
             ["RABBITMQ_HOST"] = "rabbitmq",
             ["RABBITMQ_VHOST"] = "/",
-            ["RABBITMQ_USERNAME"] = "guest",
+            ["RABBITMQ_USER"] = "guest",
             ["RABBITMQ_PASSWORD"] = "guest"
         };
         values.Remove(missingKey);

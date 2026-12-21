@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Order.Worker;
 using Outbox.Publisher;
 using Shared.Contracts.Orders;
+using Shared.Messaging;
 using Shared.Persistence;
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
@@ -16,6 +17,15 @@ public sealed class OutboxFixture : IAsyncLifetime
     private readonly RabbitMqContainer _rabbit;
 
     public ServiceProvider Provider { get; private set; } = null!;
+
+    public string PostgresConnectionString => _postgres.GetConnectionString();
+
+    public string RabbitMqConnectionString => _rabbit.GetConnectionString();
+
+    public async Task CloseRabbitMqConnectionsAsync()
+    {
+        await _rabbit.ExecAsync(new[] { "rabbitmqctl", "close_all_connections", "consumer killed before ack" });
+    }
 
     public OutboxFixture()
     {
@@ -72,11 +82,11 @@ public sealed class OutboxFixture : IAsyncLifetime
                 cfg.Host(new Uri(_rabbit.GetConnectionString()), h =>
                     h.PublisherConfirmation = true);
 
-                cfg.ReceiveEndpoint("test.orders.payment", e =>
+                cfg.ConfigureLabEndpoint("test.orders.payment", e =>
                     e.ConfigureConsumer<Payment.Worker.Consumers.OrderPlacedConsumer>(context));
-                cfg.ReceiveEndpoint("test.orders.inventory", e =>
+                cfg.ConfigureLabEndpoint("test.orders.inventory", e =>
                     e.ConfigureConsumer<Inventory.Worker.Consumers.OrderPlacedConsumer>(context));
-                cfg.ReceiveEndpoint("test.orders.update", e =>
+                cfg.ConfigureLabEndpoint("test.orders.update", e =>
                 {
                     e.ConfigureConsumer<Order.Worker.Consumers.PaymentApprovedConsumer>(context);
                     e.ConfigureConsumer<Order.Worker.Consumers.PaymentFailedConsumer>(context);
