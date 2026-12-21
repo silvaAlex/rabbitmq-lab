@@ -212,3 +212,24 @@ Inclui testes de integração (PostgreSQL + RabbitMQ via Testcontainers) para:
 - duplicata sem duplicar efeito;
 - quarentena de evento inválido;
 - resultados fora de ordem.
+
+### Verificação manual ponta a ponta
+
+Para validar o lab de verdade, com API, publisher, workers, PostgreSQL e RabbitMQ rodando:
+
+```bash
+./scripts/verify-outbox.sh
+```
+
+O script cria/preenche `.env`, sobe o Compose, compila a solution e executa quatro cenários:
+
+1. pedido e `OrderPlaced` gravados na mesma transação;
+2. `POST /orders` aceito com RabbitMQ parado e drenagem após o broker voltar;
+3. replay com o mesmo `MessageId` sem duplicar efeitos;
+4. evento desconhecido enviado para quarentena.
+
+Ele remove apenas os IDs fixos usados nos cenários e pode ser executado várias vezes. Os processos .NET são encerrados ao final; os contêineres permanecem rodando. Logs em `/tmp/opencode/verify-outbox/logs`. Para encerrar:
+
+```bash
+docker compose -f infra/docker-compose.yml down
+```
