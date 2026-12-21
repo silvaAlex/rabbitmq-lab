@@ -2,19 +2,47 @@ using Microsoft.Extensions.Logging;
 
 namespace OrderFlow.IntegrationTests;
 
+
 public sealed class FileLoggerProvider : ILoggerProvider
 {
-    private static readonly string Path = "/tmp/opencode/outbox-integration.log";
+    private static readonly object Lock = new();
 
-    public ILogger CreateLogger(string categoryName) => new FileLogger(categoryName);
+    private static readonly string LogPath = GetLogPath();
+
+    public FileLoggerProvider()
+    {
+        var directory = System.IO.Path.GetDirectoryName(LogPath)!;
+        Directory.CreateDirectory(directory);
+    }
+
+    public ILogger CreateLogger(string categoryName)
+        => new FileLogger(categoryName);
 
     public void Dispose() { }
 
+    private static string GetLogPath()
+    {
+        var directory =
+            Environment.GetEnvironmentVariable("TEST_DATA_PATH")
+            ?? System.IO.Path.Combine(
+                AppContext.BaseDirectory,
+                "data",
+                "test-results"
+            );
+
+        return System.IO.Path.Combine(
+            directory,
+            "outbox-integration.log"
+        );
+    }
+
     private sealed class FileLogger(string category) : ILogger
     {
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
 
-        public bool IsEnabled(LogLevel logLevel) => true;
+        public bool IsEnabled(LogLevel logLevel)
+            => logLevel != LogLevel.None;
 
         public void Log<TState>(
             LogLevel logLevel,
@@ -23,12 +51,24 @@ public sealed class FileLoggerProvider : ILoggerProvider
             Exception? exception,
             Func<TState, Exception?, string> formatter)
         {
-            var line = $"{DateTime.Now:HH:mm:ss.fff} [{logLevel}] {category}: {formatter(state, exception)}";
+            if (!IsEnabled(logLevel))
+                return;
+
+            var line =
+                $"{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss.fff} " +
+                $"[{logLevel}] {category}: {formatter(state, exception)}";
+
             if (exception is not null)
                 line += Environment.NewLine + exception;
 
-            lock (Path)
-                System.IO.File.AppendAllText(Path, line + Environment.NewLine);
+            lock (Lock)
+            {
+                File.AppendAllText(
+                    LogPath,
+                    line + Environment.NewLine
+                );
+            }
         }
     }
 }
+

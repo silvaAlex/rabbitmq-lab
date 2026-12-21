@@ -1,5 +1,87 @@
+
+# ==========================================
+# Environment / Secrets
+# ==========================================
 .env
-*_data
-.vscode
-bin/
-obj/
+.env.*
+!.env.example
+!.env.sample
+secrets/
+
+# Certificates / Keys
+*.pem
+*.key
+*.pfx
+*.p12
+
+# ==========================================
+# .NET Build
+# ==========================================
+[Bb]in/
+[Oo]bj/
+[Aa]rtifacts/
+[Ll]ogs/
+
+# ==========================================
+# .NET User Settings
+# ==========================================
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# ==========================================
+# IDEs / Editors
+# ==========================================
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# Rider
+*.sln.iml
+
+# ==========================================
+# Data / Persistent Storage
+# ==========================================
+*_data/
+data/*
+!data/.gitkeep
+
+# ==========================================
+# Logs / Temporary
+# ==========================================
+*.log
+*.tmp
+*.bak
+*.swp
+
+# ==========================================
+# Operating System
+# ==========================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ==========================================
+# NuGet
+# ==========================================
+*.nupkg
+*.snupkg
+.nuget/
+
+# ==========================================
+# Test Results
+# ==========================================
+TestResults/
+coverage/
+coverage.*
+*.coverage
+*.coveragexml
+
+# ==========================================
+# Docker (local overrides)
+# ==========================================
+docker-compose.override.yml
